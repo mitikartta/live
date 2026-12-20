@@ -41,14 +41,19 @@
       const aika = new Date(updatedAt).toLocaleTimeString('fi-FI');
 
       if (!marker) {
-        marker = L.marker([lat, lng]).addTo(map);
-        map.setView([lat, lng], 14);
-      } else {
-        marker.setLatLng([lat, lng]);
-        map.panTo([lat, lng]);
-      }
-      marker.bindPopup(`Päivitetty: ${aika}`).openPopup();
-    });
+  marker = L.circleMarker([lat, lng], {
+    radius: 10,
+    color: '#ffffff',
+    weight: 2,
+    fillColor: '#1a73e8',
+    fillOpacity: 1
+  }).addTo(map);
+  map.setView([lat, lng], 14);
+} else {
+  marker.setLatLng([lat, lng]);
+  map.panTo([lat, lng]);
+}
+marker.bindPopup(`Nopeus: ${speed ?? 0} km/h<br>Päivitetty: ${aika}`).openPopup();
   </script>
 </body>
 </html>
