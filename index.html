@@ -49,11 +49,46 @@
 
     // Alustetaan kartta (Turku oletuksena ennen ensimmäistä sijaintia)
     const map = L.map("map").setView([60.4518, 22.2666], 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      referrerPolicy: "strict-origin-when-cross-origin",
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 19
-    }).addTo(map);
+const mmlApiKey = "baeeeee8-79c1-49ba-a7cd-7639a3f2f030";
+const mmlAttribution = '&copy; <a href="https://www.maanmittauslaitos.fi/avoindata-lisenssi-cc40">Maanmittauslaitos</a> (CC BY 4.0)';
+
+const maastokartta = L.tileLayer(
+  `https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/maastokartta/default/WGS84_Pseudo-Mercator/{z}/{y}/{x}.png?api-key=${mmlApiKey}`,
+  { attribution: mmlAttribution, maxZoom: 18 }
+);
+
+const taustakartta = L.tileLayer(
+  `https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/taustakartta/default/WGS84_Pseudo-Mercator/{z}/{y}/{x}.png?api-key=${mmlApiKey}`,
+  { attribution: mmlAttribution, maxZoom: 18 }
+);
+
+const selkokartta = L.tileLayer(
+  `https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/selkokartta/default/WGS84_Pseudo-Mercator/{z}/{y}/{x}.png?api-key=${mmlApiKey}`,
+  { attribution: mmlAttribution, maxZoom: 18 }
+);
+
+const ortokuva = L.tileLayer(
+  `https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/ortokuva/default/WGS84_Pseudo-Mercator/{z}/{y}/{x}.png?api-key=${mmlApiKey}`,
+  { attribution: mmlAttribution, maxZoom: 18 }
+);
+
+const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  referrerPolicy: "strict-origin-when-cross-origin",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  maxZoom: 19
+});
+
+// Oletuskartta avattaessa
+maastokartta.addTo(map);
+
+// Valikko oikeaan yläkulmaan karttatasojen vaihtamiseen
+L.control.layers({
+  "MML Maastokartta": maastokartta,
+  "MML Taustakartta": taustakartta,
+  "MML Selkokartta": selkokartta,
+  "MML Ilmakuva (Orto)": ortokuva,
+  "OpenStreetMap": osm
+}).addTo(map);
 
     let marker = null;
 
