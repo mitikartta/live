@@ -13,6 +13,23 @@
       height: 100%;
       font-family: system-ui, -apple-system, sans-serif;
     }
+    #route-toggle {
+      position: fixed;
+      top: 16px;
+      left: 60px;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.94);
+      padding: 8px 12px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+      font-size: 14px;
+      color: #1f2937;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
     #status {
       position: fixed;
       bottom: 16px;
@@ -30,6 +47,12 @@
 </head>
 <body>
   <div id="map"></div>
+
+  <label id="route-toggle">
+    <input type="checkbox" id="toggleRoute" checked>
+    Päivän reitti (sininen viiva)
+  </label>
+
   <div id="status">Yhdistetään Firebaseen...</div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -45,6 +68,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
     const statusEl = document.getElementById("status");
+    const toggleRouteEl = document.getElementById("toggleRoute");
 
     const firebaseConfig = {
       databaseURL: "https://kartta-7baa3-default-rtdb.europe-west1.firebasedatabase.app"
@@ -85,6 +109,14 @@
 
     taustakartta.addTo(map);
 
+    // Päivän reittiviiva
+    const routeLine = L.polyline([], {
+      color: "#1a73e8",
+      weight: 4,
+      opacity: 0.75
+    }).addTo(map);
+
+    // Oikean yläkulman karttatasovalikko
     L.control.layers({
       "MML Maastokartta": maastokartta,
       "MML Taustakartta": taustakartta,
@@ -93,14 +125,16 @@
       "OpenStreetMap": osm
     }).addTo(map);
 
-    let marker = null;
-    const routeLine = L.polyline([], {
-      color: "#1a73e8",
-      weight: 4,
-      opacity: 0.75
-    }).addTo(map);
+    // Erillinen täppä siniselle viivalle
+    toggleRouteEl.addEventListener("change", (e) => {
+      if (e.target.checked) {
+        routeLine.addTo(map);
+      } else {
+        map.removeLayer(routeLine);
+      }
+    });
 
-    // Jaetut tilamuuttujat, jotta sekä location- että history-kuuntelijat päivittävät samaa popupia
+    let marker = null;
     let latestLoc = null;
     let todayDistanceKm = 0;
     let calcSpeedKmh = null;
@@ -143,7 +177,7 @@
         `<b>Päivitetty:</b> ${aika}`;
     }
 
-    // 1. Kuunnellaan reaaliaikaista sijaintia (/location)
+    // 1. Reaaliaikainen sijainti (/location)
     const locRef = ref(db, "location");
     onValue(
       locRef,
@@ -175,7 +209,7 @@
       }
     );
 
-    // 2. Kuunnellaan kuluvan vuorokauden historiaa (klo 00:00 paikallista aikaa alkaen)
+    // 2. Vuorokauden historia (klo 00:00 paikallista aikaa alkaen)
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
     const startOfDayMs = startOfDay.getTime();
@@ -209,10 +243,8 @@
           }
         });
 
-        // Aikajärjestykseen
         points.sort((a, b) => a.updatedAt - b.updatedAt);
 
-        // Lasketaan vuorokauden matkakertymä ja piirretään reittiviiva
         let totalKm = 0;
         const latLngs = [];
 
@@ -226,7 +258,6 @@
           const prev = points[i - 1];
           const distKm = map.distance([prev.lat, prev.lng], [p.lat, p.lng]) / 1000;
 
-          // Suodatetaan GPS-kohina (< 15 m) ja mahdottomat hypyt (> 5 km)
           if (distKm >= 0.015 && distKm <= 5) {
             totalKm += distKm;
             latLngs.push([p.lat, p.lng]);
@@ -236,7 +267,6 @@
         todayDistanceKm = totalKm;
         routeLine.setLatLngs(latLngs);
 
-        // Lasketaan nopeus kahden viimeisimmän pisteen väliltä
         if (points.length >= 2) {
           const prev = points[points.length - 2];
           const last = points[points.length - 1];
@@ -244,7 +274,6 @@
           const timeHours = (last.updatedAt - prev.updatedAt) / (1000 * 60 * 60);
 
           if (timeHours > 0) {
-            // Jos liikuttu alle 15 m, näytetään nopeudeksi 0 km/h (paikallaanolo-suodatus)
             calcSpeedKmh = distKm < 0.015 ? 0 : distKm / timeHours;
           } else {
             calcSpeedKmh = null;
