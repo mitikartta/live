@@ -43,6 +43,18 @@
       line-height: 1.5;
       color: #1f2937;
     }
+    .heading-marker-wrap {
+      background: transparent;
+      border: none;
+    }
+    .static-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #1a73e8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
   </style>
 </head>
 <body>
@@ -109,14 +121,12 @@
 
     taustakartta.addTo(map);
 
-    // Päivän reittiviiva
     const routeLine = L.polyline([], {
       color: "#1a73e8",
       weight: 4,
       opacity: 0.75
     }).addTo(map);
 
-    // Oikean yläkulman karttatasovalikko
     L.control.layers({
       "MML Maastokartta": maastokartta,
       "MML Taustakartta": taustakartta,
@@ -125,7 +135,6 @@
       "OpenStreetMap": osm
     }).addTo(map);
 
-    // Erillinen täppä siniselle viivalle
     toggleRouteEl.addEventListener("change", (e) => {
       if (e.target.checked) {
         routeLine.addTo(map);
@@ -133,6 +142,44 @@
         map.removeLayer(routeLine);
       }
     });
+
+    // Sininen pallura + kehällä kääntyvä suuntanuoli
+    function createPositionIcon(heading) {
+      const hasHeading = heading !== null && !Number.isNaN(heading);
+
+      const arrowHtml = hasHeading
+        ? `
+          <div style="
+            position: absolute;
+            inset: 0;
+            transform: rotate(${heading}deg);
+            transition: transform 0.25s ease-out;
+            pointer-events: none;
+          ">
+            <svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+              <path d="M22 2 L28 13 L16 13 Z"
+                    fill="#1a73e8"
+                    stroke="#ffffff"
+                    stroke-width="2"
+                    stroke-linejoin="round" />
+            </svg>
+          </div>
+        `
+        : "";
+
+      return L.divIcon({
+        className: "heading-marker-wrap",
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        popupAnchor: [0, -14],
+        html: `
+          <div style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+            ${arrowHtml}
+            <div class="static-dot" style="position: relative; z-index: 2;"></div>
+          </div>
+        `
+      });
+    }
 
     let marker = null;
     let latestLoc = null;
@@ -142,29 +189,30 @@
     function updateUI() {
       if (!latestLoc) return;
 
-      const { lat, lng, speed, aika } = latestLoc;
+      const { lat, lng, speed, heading, aika } = latestLoc;
       const distText = `${todayDistanceKm.toFixed(2).replace(".", ",")} km`;
       const calcSpeedText = calcSpeedKmh !== null
         ? `${calcSpeedKmh.toFixed(1).replace(".", ",")} km/h`
+        : "—";
+      const headingText = heading !== null && !Number.isNaN(heading)
+        ? `${Math.round(heading)}°`
         : "—";
 
       const popupHtml =
         `<b>Nopeus (GPS):</b> ${speed} km/h<br>` +
         `<b>Laskettu nopeus:</b> ${calcSpeedText}<br>` +
+        `<b>Suunta:</b> ${headingText}<br>` +
         `<b>Matka tänään (klo 0:00→):</b> ${distText}<br>` +
         `<b>Päivitetty:</b> ${aika}`;
 
+      const icon = createPositionIcon(heading);
+
       if (!marker) {
-        marker = L.circleMarker([lat, lng], {
-          radius: 10,
-          color: "#ffffff",
-          weight: 3,
-          fillColor: "#1a73e8",
-          fillOpacity: 1
-        }).addTo(map);
+        marker = L.marker([lat, lng], { icon }).addTo(map);
         map.setView([lat, lng], 14);
       } else {
         marker.setLatLng([lat, lng]);
+        marker.setIcon(icon);
         map.panTo([lat, lng]);
       }
 
@@ -173,6 +221,7 @@
       statusEl.innerHTML =
         `<b>Nopeus (GPS):</b> ${speed} km/h &nbsp;|&nbsp; ` +
         `<b>Laskettu:</b> ${calcSpeedText}<br>` +
+        `<b>Suunta:</b> ${headingText} &nbsp;|&nbsp; ` +
         `<b>Matka tänään:</b> ${distText} &nbsp;|&nbsp; ` +
         `<b>Päivitetty:</b> ${aika}`;
     }
@@ -191,6 +240,7 @@
         const lat = Number(data.lat);
         const lng = Number(data.lng ?? data.lon);
         const speed = Number(data.speed ?? 0);
+        const heading = data.heading != null ? Number(data.heading) : null;
         const aika = data.updatedAt
           ? new Date(Number(data.updatedAt)).toLocaleTimeString("fi-FI")
           : "tuntematon";
@@ -200,7 +250,7 @@
           return;
         }
 
-        latestLoc = { lat, lng, speed, aika };
+        latestLoc = { lat, lng, speed, heading, aika };
         updateUI();
       },
       (error) => {
