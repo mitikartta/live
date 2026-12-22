@@ -48,12 +48,19 @@
       border: none;
     }
     .static-dot {
-      width: 20px;
-      height: 20px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: #1a73e8;
       border: 3px solid #ffffff;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
     }
     .km-marker-wrap {
       background: transparent;
@@ -167,9 +174,10 @@
       }
     });
 
-    // Sininen pallura + kehällä kääntyvä suuntanuoli
-    function createPositionIcon(heading) {
+    // Sininen pallura (nopeuslukema suorassa) + kehällä kääntyvä suuntanuoli
+    function createPositionIcon(heading, speed) {
       const hasHeading = heading !== null && !Number.isNaN(heading);
+      const speedText = Math.round(speed ?? 0);
 
       const arrowHtml = hasHeading
         ? `
@@ -180,8 +188,8 @@
             transition: transform 0.25s ease-out;
             pointer-events: none;
           ">
-            <svg width="44" height="44" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
-              <path d="M22 2 L28 13 L16 13 Z"
+            <svg width="52" height="52" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+              <path d="M26 2 L32 13 L20 13 Z"
                     fill="#1a73e8"
                     stroke="#ffffff"
                     stroke-width="2"
@@ -193,13 +201,13 @@
 
       return L.divIcon({
         className: "heading-marker-wrap",
-        iconSize: [44, 44],
-        iconAnchor: [22, 22],
-        popupAnchor: [0, -14],
+        iconSize: [52, 52],
+        iconAnchor: [26, 26],
+        popupAnchor: [0, -18],
         html: `
-          <div style="position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;">
+          <div style="position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center;">
             ${arrowHtml}
-            <div class="static-dot" style="position: relative; z-index: 2;"></div>
+            <div class="static-dot" style="position: relative; z-index: 2;">${speedText}</div>
           </div>
         `
       });
@@ -224,7 +232,7 @@
         `<b>Matka tänään (klo 0:00→):</b> ${distText}<br>` +
         `<b>Päivitetty:</b> ${aika}`;
 
-      const icon = createPositionIcon(heading);
+      const icon = createPositionIcon(heading, speed);
 
       if (!marker) {
         marker = L.marker([lat, lng], { icon }).addTo(map);
