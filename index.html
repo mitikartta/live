@@ -208,24 +208,19 @@
     let marker = null;
     let latestLoc = null;
     let todayDistanceKm = 0;
-    let calcSpeedKmh = null;
 
     function updateUI() {
       if (!latestLoc) return;
 
-      const { lat, lng, speed, heading, aika } = latestLoc;
+      const { lat, lng, speed, heading, alt, aika } = latestLoc;
       const distText = `${todayDistanceKm.toFixed(2).replace(".", ",")} km`;
-      const calcSpeedText = calcSpeedKmh !== null
-        ? `${calcSpeedKmh.toFixed(1).replace(".", ",")} km/h`
-        : "—";
-      const headingText = heading !== null && !Number.isNaN(heading)
-        ? `${Math.round(heading)}°`
+      const altText = alt !== null && !Number.isNaN(alt)
+        ? `${Math.round(alt)} m mpy`
         : "—";
 
       const popupHtml =
         `<b>Nopeus (GPS):</b> ${speed} km/h<br>` +
-        `<b>Laskettu nopeus:</b> ${calcSpeedText}<br>` +
-        `<b>Suunta:</b> ${headingText}<br>` +
+        `<b>Korkeus:</b> ${altText}<br>` +
         `<b>Matka tänään (klo 0:00→):</b> ${distText}<br>` +
         `<b>Päivitetty:</b> ${aika}`;
 
@@ -244,8 +239,7 @@
 
       statusEl.innerHTML =
         `<b>Nopeus (GPS):</b> ${speed} km/h &nbsp;|&nbsp; ` +
-        `<b>Laskettu:</b> ${calcSpeedText}<br>` +
-        `<b>Suunta:</b> ${headingText} &nbsp;|&nbsp; ` +
+        `<b>Korkeus:</b> ${altText}<br>` +
         `<b>Matka tänään:</b> ${distText} &nbsp;|&nbsp; ` +
         `<b>Päivitetty:</b> ${aika}`;
     }
@@ -269,6 +263,7 @@
         const lng = Number(data.lng ?? data.lon);
         const speed = Number(data.speed ?? 0);
         const heading = data.heading != null ? Number(data.heading) : null;
+        const alt = data.alt != null ? Number(data.alt) : null;
         const aika = data.updatedAt
           ? new Date(Number(data.updatedAt)).toLocaleTimeString("fi-FI")
           : "tuntematon";
@@ -278,7 +273,7 @@
           return;
         }
 
-        latestLoc = { lat, lng, speed, heading, aika };
+        latestLoc = { lat, lng, speed, heading, alt, aika };
         updateUI();
       },
       (error) => {
@@ -303,7 +298,6 @@
       (snapshot) => {
         if (!snapshot.exists()) {
           todayDistanceKm = 0;
-          calcSpeedKmh = null;
           routeLine.setLatLngs([]);
           kmMarkersLayer.clearLayers();
           updateUI();
@@ -369,22 +363,6 @@
 
         todayDistanceKm = totalKm;
         routeLine.setLatLngs(latLngs);
-
-        if (points.length >= 2) {
-          const prev = points[points.length - 2];
-          const last = points[points.length - 1];
-          const distKm = map.distance([prev.lat, prev.lng], [last.lat, last.lng]) / 1000;
-          const timeHours = (last.updatedAt - prev.updatedAt) / (1000 * 60 * 60);
-
-          if (timeHours > 0) {
-            calcSpeedKmh = distKm < 0.015 ? 0 : distKm / timeHours;
-          } else {
-            calcSpeedKmh = null;
-          }
-        } else {
-          calcSpeedKmh = null;
-        }
-
         updateUI();
       },
       (error) => {
