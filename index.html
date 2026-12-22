@@ -283,7 +283,7 @@
 
         const lat = Number(data.lat);
         const lng = Number(data.lng ?? data.lon);
-        const speed = Number(data.speed ?? 0);
+        let speed = Number(data.speed ?? 0);
         const heading = data.heading != null ? Number(data.heading) : null;
         const alt = data.alt != null ? Number(data.alt) : null;
         const aika = data.updatedAt
@@ -293,6 +293,15 @@
         if (Number.isNaN(lat) || Number.isNaN(lng)) {
           statusEl.textContent = "Virheellinen sijaintidata Firebasessa.";
           return;
+        }
+
+        // Jos uusi piste väittää 0 km/h, mutta olet oikeasti liikkunut > 15 m
+        // edellisestä pisteestä, älä pudota nopeutta hetkellisesti nollaan
+        if (speed === 0 && latestLoc && latestLoc.speed > 0) {
+          const movedMeters = map.distance([latestLoc.lat, latestLoc.lng], [lat, lng]);
+          if (movedMeters > 15) {
+            speed = latestLoc.speed;
+          }
         }
 
         latestLoc = { lat, lng, speed, heading, alt, aika };
@@ -397,7 +406,7 @@
               const kmPopupHtml =
                 `<b>${nextKmMark} km täyttyi</b><br>` +
                 `<b>Tarkka matka:</b> ${exactKmText}<br>` +
-                `<b>Keskinopeus väliltä:</b> ${avgSpeedText}<br>` +
+                `<b>Keskinopeus (väli):</b> ${avgSpeedText}<br>` +
                 `<b>Aika:</b> ${timeText}`;
 
               L.marker([p.lat, p.lng], {
