@@ -55,6 +55,25 @@
       border: 3px solid #ffffff;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
     }
+    .km-marker-wrap {
+      background: transparent;
+      border: none;
+    }
+    .km-marker {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #1a73e8;
+      border: 2px solid #1a73e8;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      line-height: 1;
+    }
   </style>
 </head>
 <body>
@@ -127,6 +146,9 @@
       opacity: 0.75
     }).addTo(map);
 
+    // Kerros 1 km välein tuleville numerotäpille
+    const kmMarkersLayer = L.layerGroup().addTo(map);
+
     L.control.layers({
       "MML Maastokartta": maastokartta,
       "MML Taustakartta": taustakartta,
@@ -138,8 +160,10 @@
     toggleRouteEl.addEventListener("change", (e) => {
       if (e.target.checked) {
         routeLine.addTo(map);
+        kmMarkersLayer.addTo(map);
       } else {
         map.removeLayer(routeLine);
+        map.removeLayer(kmMarkersLayer);
       }
     });
 
@@ -237,6 +261,10 @@
           return;
         }
 
+        // Älä päivitä karttaa tai nopeutta epätarkoilla verkko-/WiFi-pisteillä
+        const acc = data.acc != null ? Number(data.acc) : null;
+        if (acc !== null && acc > 50) return;
+
         const lat = Number(data.lat);
         const lng = Number(data.lng ?? data.lon);
         const speed = Number(data.speed ?? 0);
@@ -277,11 +305,12 @@
           todayDistanceKm = 0;
           calcSpeedKmh = null;
           routeLine.setLatLngs([]);
+          kmMarkersLayer.clearLayers();
           updateUI();
           return;
         }
 
-       const points = [];
+        const points = [];
         snapshot.forEach((child) => {
           const d = child.val();
           const acc = d.acc != null ? Number(d.acc) : null;
@@ -301,7 +330,9 @@
         points.sort((a, b) => a.updatedAt - b.updatedAt);
 
         let totalKm = 0;
+        let nextKmMark = 1;
         const latLngs = [];
+        kmMarkersLayer.clearLayers();
 
         for (let i = 0; i < points.length; i++) {
           const p = points[i];
@@ -316,6 +347,23 @@
           if (distKm >= 0.015 && distKm <= 5) {
             totalKm += distKm;
             latLngs.push([p.lat, p.lng]);
+
+            // Lisää numerotäppä ensimmäiseen pisteeseen, jossa tasakilometri ylittyy
+            while (totalKm >= nextKmMark) {
+              const kmIcon = L.divIcon({
+                className: "km-marker-wrap",
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
+                html: `<div class="km-marker">${nextKmMark}</div>`
+              });
+
+              L.marker([p.lat, p.lng], {
+                icon: kmIcon,
+                interactive: false
+              }).addTo(kmMarkersLayer);
+
+              nextKmMark++;
+            }
           }
         }
 
