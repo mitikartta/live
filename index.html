@@ -281,9 +281,14 @@
           return;
         }
 
-        const points = [];
+       const points = [];
         snapshot.forEach((child) => {
           const d = child.val();
+          const acc = d.acc != null ? Number(d.acc) : null;
+
+          // Hylkää epätarkat tukiasema-/WiFi-hypyt (> 50 m tarkkuus)
+          if (acc !== null && acc > 50) return;
+
           const lat = Number(d.lat);
           const lng = Number(d.lng ?? d.lon);
           const updatedAt = Number(d.updatedAt);
