@@ -48,11 +48,11 @@
       border: none;
     }
     .static-dot {
-      width: 36px;
-      height: 36px;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       background: #1a73e8;
-      border: 3px solid #ffffff;
+      border: 2px solid #ffffff;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
       color: #ffffff;
       display: flex;
@@ -62,11 +62,11 @@
       line-height: 1;
     }
     .dot-speed {
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 700;
     }
     .dot-unit {
-      font-size: 7px;
+      font-size: 6px;
       font-weight: 600;
       opacity: 0.9;
       margin-top: 1px;
@@ -197,8 +197,8 @@
             transition: transform 0.25s ease-out;
             pointer-events: none;
           ">
-            <svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
-              <path d="M30 1 L36 12 L24 12 Z"
+            <svg width="52" height="52" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
+              <path d="M26 1 L31 11 L21 11 Z"
                     fill="#1a73e8"
                     stroke="#ffffff"
                     stroke-width="2"
@@ -210,11 +210,11 @@
 
       return L.divIcon({
         className: "heading-marker-wrap",
-        iconSize: [60, 60],
-        iconAnchor: [30, 30],
-        popupAnchor: [0, -22],
+        iconSize: [52, 52],
+        iconAnchor: [26, 26],
+        popupAnchor: [0, -19],
         html: `
-          <div style="position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+          <div style="position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center;">
             ${arrowHtml}
             <div class="static-dot" style="position: relative; z-index: 2;">
               <span class="dot-speed">${speedText}</span>
