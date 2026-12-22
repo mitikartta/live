@@ -230,6 +230,11 @@
     let latestLoc = null;
     let todayDistanceKm = 0;
 
+    // Puskuri hetkellisiä 0 km/h -droppauksia varten
+    let lastValidSpeed = 0;
+    let lastValidSpeedTime = 0;
+    const ZERO_SPEED_HOLD_MS = 25000; // 25 sekuntia
+
     function updateUI() {
       if (!latestLoc) return;
 
@@ -286,8 +291,9 @@
         let speed = Number(data.speed ?? 0);
         const heading = data.heading != null ? Number(data.heading) : null;
         const alt = data.alt != null ? Number(data.alt) : null;
+        const pointTime = data.updatedAt ? Number(data.updatedAt) : Date.now();
         const aika = data.updatedAt
-          ? new Date(Number(data.updatedAt)).toLocaleTimeString("fi-FI")
+          ? new Date(pointTime).toLocaleTimeString("fi-FI")
           : "tuntematon";
 
         if (Number.isNaN(lat) || Number.isNaN(lng)) {
@@ -295,13 +301,12 @@
           return;
         }
 
-        // Jos uusi piste väittää 0 km/h, mutta olet oikeasti liikkunut > 15 m
-        // edellisestä pisteestä, älä pudota nopeutta hetkellisesti nollaan
-        if (speed === 0 && latestLoc && latestLoc.speed > 0) {
-          const movedMeters = map.distance([latestLoc.lat, latestLoc.lng], [lat, lng]);
-          if (movedMeters > 15) {
-            speed = latestLoc.speed;
-          }
+        // Suodata hetkelliset 0 km/h -pisteet liikkeessä ollessa
+        if (speed > 0) {
+          lastValidSpeed = speed;
+          lastValidSpeedTime = pointTime;
+        } else if (lastValidSpeed > 0 && (pointTime - lastValidSpeedTime) < ZERO_SPEED_HOLD_MS) {
+          speed = lastValidSpeed;
         }
 
         latestLoc = { lat, lng, speed, heading, alt, aika };
