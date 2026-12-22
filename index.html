@@ -89,6 +89,7 @@
       justify-content: center;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
       line-height: 1;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -255,6 +256,7 @@
         map.panTo([lat, lng]);
       }
 
+      // Popup ei aukea automaattisesti, vaan vasta klikkaamalla
       marker.bindPopup(popupHtml);
 
       statusEl.innerHTML =
@@ -362,19 +364,37 @@
             totalKm += distKm;
             latLngs.push([p.lat, p.lng]);
 
-            // Lisää numerotäppä ensimmäiseen pisteeseen, jossa tasakilometri ylittyy
+            // Lisää klikattava numerotäppä ensimmäiseen pisteeseen, jossa tasakilometri ylittyy
             while (totalKm >= nextKmMark) {
               const kmIcon = L.divIcon({
                 className: "km-marker-wrap",
                 iconSize: [22, 22],
                 iconAnchor: [11, 11],
+                popupAnchor: [0, -12],
                 html: `<div class="km-marker">${nextKmMark}</div>`
               });
 
+              const exactKmText = `${totalKm.toFixed(2).replace(".", ",")} km`;
+              const timeText = new Date(p.updatedAt).toLocaleString("fi-FI", {
+                timeZone: "Europe/Helsinki",
+                day: "numeric",
+                month: "numeric",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+              });
+
+              const kmPopupHtml =
+                `<b>${nextKmMark} km täyttyi</b><br>` +
+                `<b>Tarkka matka:</b> ${exactKmText}<br>` +
+                `<b>Aika:</b> ${timeText}`;
+
               L.marker([p.lat, p.lng], {
-                icon: kmIcon,
-                interactive: false
-              }).addTo(kmMarkersLayer);
+                icon: kmIcon
+              })
+                .bindPopup(kmPopupHtml)
+                .addTo(kmMarkersLayer);
 
               nextKmMark++;
             }
