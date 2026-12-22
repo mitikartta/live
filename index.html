@@ -255,7 +255,7 @@
         map.panTo([lat, lng]);
       }
 
-      marker.bindPopup(popupHtml).openPopup();
+      marker.bindPopup(popupHtml);
 
       statusEl.innerHTML =
         `<b>Nopeus (GPS):</b> ${speed} km/h &nbsp;|&nbsp; ` +
