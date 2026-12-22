@@ -48,19 +48,28 @@
       border: none;
     }
     .static-dot {
-      width: 28px;
-      height: 28px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: #1a73e8;
       border: 3px solid #ffffff;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
       color: #ffffff;
-      font-size: 12px;
-      font-weight: 700;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       line-height: 1;
+    }
+    .dot-speed {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .dot-unit {
+      font-size: 7px;
+      font-weight: 600;
+      opacity: 0.9;
+      margin-top: 1px;
     }
     .km-marker-wrap {
       background: transparent;
@@ -174,7 +183,7 @@
       }
     });
 
-    // Sininen pallura (nopeuslukema suorassa) + kehällä kääntyvä suuntanuoli
+    // Sininen pallura (nopeuslukema + km/h suorassa) + kehällä kääntyvä suuntanuoli
     function createPositionIcon(heading, speed) {
       const hasHeading = heading !== null && !Number.isNaN(heading);
       const speedText = Math.round(speed ?? 0);
@@ -188,8 +197,8 @@
             transition: transform 0.25s ease-out;
             pointer-events: none;
           ">
-            <svg width="52" height="52" viewBox="0 0 52 52" xmlns="http://www.w3.org/2000/svg">
-              <path d="M26 2 L32 13 L20 13 Z"
+            <svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+              <path d="M30 1 L36 12 L24 12 Z"
                     fill="#1a73e8"
                     stroke="#ffffff"
                     stroke-width="2"
@@ -201,13 +210,16 @@
 
       return L.divIcon({
         className: "heading-marker-wrap",
-        iconSize: [52, 52],
-        iconAnchor: [26, 26],
-        popupAnchor: [0, -18],
+        iconSize: [60, 60],
+        iconAnchor: [30, 30],
+        popupAnchor: [0, -22],
         html: `
-          <div style="position: relative; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center;">
+          <div style="position: relative; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
             ${arrowHtml}
-            <div class="static-dot" style="position: relative; z-index: 2;">${speedText}</div>
+            <div class="static-dot" style="position: relative; z-index: 2;">
+              <span class="dot-speed">${speedText}</span>
+              <span class="dot-unit">km/h</span>
+            </div>
           </div>
         `
       });
