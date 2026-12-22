@@ -347,6 +347,8 @@
 
         let totalKm = 0;
         let nextKmMark = 1;
+        let lastMarkKm = 0;
+        let lastMarkTime = points.length > 0 ? points[0].updatedAt : 0;
         const latLngs = [];
         kmMarkersLayer.clearLayers();
 
@@ -385,9 +387,17 @@
                 second: "2-digit"
               });
 
+              // Laske edeltävän välin keskinopeus (km / h)
+              const segDistKm = totalKm - lastMarkKm;
+              const segTimeHours = (p.updatedAt - lastMarkTime) / (1000 * 60 * 60);
+              const avgSpeedText = segTimeHours > 0
+                ? `${(segDistKm / segTimeHours).toFixed(1).replace(".", ",")} km/h`
+                : "—";
+
               const kmPopupHtml =
                 `<b>${nextKmMark} km täyttyi</b><br>` +
                 `<b>Tarkka matka:</b> ${exactKmText}<br>` +
+                `<b>Keskinopeus väliltä:</b> ${avgSpeedText}<br>` +
                 `<b>Aika:</b> ${timeText}`;
 
               L.marker([p.lat, p.lng], {
@@ -396,6 +406,9 @@
                 .bindPopup(kmPopupHtml)
                 .addTo(kmMarkersLayer);
 
+              // Tallenna tämän täpän arvot seuraavan välin laskentaa varten
+              lastMarkKm = totalKm;
+              lastMarkTime = p.updatedAt;
               nextKmMark++;
             }
           }
